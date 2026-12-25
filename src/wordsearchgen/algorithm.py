@@ -21,6 +21,7 @@ S.D.G."""
 
 # Import modules
 import random
+from dataclasses import dataclass, field
 from typing import Sequence
 import numpy as np
 
@@ -53,23 +54,20 @@ INTERSECT_BIAS_DEFAULT = 0
 ALL_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 
+@dataclass
 class Position:
     """Potential position for a word"""
 
-    def __init__(self, x: int, y: int, direction: tuple[int, int]):
-        """
-        Potential position for a word
+    x: int
+    y: int
+    direction: tuple[int, int]
+    dx: int = field(init=False, compare=False, repr=False)
+    dy: int = field(init=False, compare=False, repr=False)
 
-        Args:
-            x (int): The X coordinate of the word start.
-            y (int): The Y coordinate of the word start.
-            direction (tuple[int, int]): The word direction.
-        """
-        assert x >= 0 and y >= 0, "Coordinates cannot be less than zero."
-        self.x = x
-        self.y = y
-        self.direction = direction
-        self.dx, self.dy = direction
+    def __post_init__(self):
+        """Validate coordinates and unpack the direction deltas"""
+        assert self.x >= 0 and self.y >= 0, "Coordinates cannot be less than zero."
+        self.dx, self.dy = self.direction
 
     def bounds_check(self, length: int, puzz_dim: int) -> bool:
         """
@@ -117,17 +115,6 @@ class Position:
             yarray = np.array([self.y] * length)
 
         return xarray, yarray
-
-    def __eq__(self, other) -> bool:
-        """
-        Is this position equal to another?
-
-        Args:
-            other (position): The position to compare to"""
-
-        assert isinstance(other, type(
-            self)), "Cannot compare position to non-position"
-        return self.x, self.y, self.direction == other.x, other.y, other.direction
 
 
 class Generator:
