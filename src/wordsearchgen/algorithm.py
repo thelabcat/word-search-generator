@@ -270,7 +270,7 @@ class Generator:
         # If all the spots are either legal intersections or blank
         success_arr = np.logical_or(intersecion_arr, blankspots)
 
-        return False not in success_arr, int(sum(intersecion_arr))
+        return bool(success_arr.all()), int(intersecion_arr.sum())
 
     @property
     def cur_word(self) -> str | None:
@@ -298,11 +298,9 @@ class Generator:
             if self.intersect_bias:
                 cur_workable_posits.sort(
                     key=lambda pos: Generator.can_place(
-                        self.cur_word, pos, self.table)[1]
+                        self.cur_word, pos, self.table)[1],
+                    reverse=self.intersect_bias > 0,
                 )
-                # Favor intersections rather than avoid them
-                if self.intersect_bias > 0:
-                    cur_workable_posits.reverse()
             self.all_workable_posits[self.cur_word] = cur_workable_posits
 
         return self.all_workable_posits[self.cur_word]
@@ -433,7 +431,7 @@ class Generator:
         # Fill the table with dots, and make only word starts capitalized
         if answer_key:
             table = Generator.fill_with_dots(np.char.lower(table))
-            for _, positions in self.all_workable_posits.items():
+            for positions in self.all_workable_posits.values():
                 pos = positions[0]
                 table[pos.x, pos.y] = table[pos.x, pos.y].upper()
 
