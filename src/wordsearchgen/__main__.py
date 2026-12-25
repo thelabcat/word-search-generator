@@ -105,10 +105,9 @@ def main() -> int:
             words = [word.upper() for word in args.words]
 
         # Checkpoint for valid word entries
-        for char in "".join(words):
-            if char not in ALL_CHARS:
-                print("Invalid characters detected in input")
-                return 1
+        if any(char not in ALL_CHARS for word in words for char in word):
+            print("Invalid characters detected in input")
+            return 1
 
         # Generate!
         puzz, puzzkey = Generator().gen_word_search(
