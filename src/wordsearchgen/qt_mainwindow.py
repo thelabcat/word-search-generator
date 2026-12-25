@@ -20,7 +20,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 S.D.G."""
 
 import sys
-from PySide6.QtCore import Slot, QThread, QMetaObject
+from PySide6.QtCore import Slot, QThread, QMetaObject, QTimer
 from PySide6.QtWidgets import (
     QApplication,
     QWidget,
@@ -51,8 +51,9 @@ class QtWindow(QWidget, GUICommon):
 
         self.__intersect_bias = GUICommon.Defaults.intersect_bias
         self.build()
-        self.status_ticker_thread = StatusTicker(self)
-        self.status_ticker_thread.start()
+        self.status_timer = QTimer(self)
+        self.status_timer.timeout.connect(self.status_tick)
+        self.status_timer.start(int(GUICommon.status_tick_interval * 1000))
 
     def copy_to_clipboard(self, text: str):
         """copy text to the clipboard"""
@@ -260,6 +261,14 @@ class QtWindow(QWidget, GUICommon):
         self.entry_w.clear()
         self.entry_w.appendPlainText(new)
 
+    def closeEvent(self, event):
+        """Stop the status timer and wait for generation before closing"""
+        self.status_timer.stop()
+        if self.is_thread_running():
+            self.generator.halted = True
+            self.gen_thread.wait()
+        super().closeEvent(event)
+
 
 class PuzzGenThread(QThread):
     """Run puzzle generation in a Qt thread"""
@@ -279,33 +288,12 @@ class PuzzGenThread(QThread):
         """The threaded code"""
         self.parent.generate_puzzle()
 
-class StatusTicker(QThread):
-    """Run GUI status_tick in a Qt thread constantly"""
-
-    def __init__(self, parent: QtWindow):
-        """
-        Run puzzle generation in a Qt thread
-
-        Args:
-            parent (QtWindow): The parent window
-        """
-        super().__init__(parent)
-        self.parent = parent
-        self.setObjectName("StatusTicker")
-
-    def run(self):
-        """The threaded code"""
-        while not self.isInterruptionRequested():
-            self.parent.status_tick()
-            self.sleep(GUICommon.status_tick_interval)
-
 def main():
     """Launch the GUI"""
     app = QApplication(sys.argv)
     window = QtWindow()
     window.show()
     app.exec()
-    window.status_ticker_thread.requestInterruption()
 
 
 # If this was not imported, run it
